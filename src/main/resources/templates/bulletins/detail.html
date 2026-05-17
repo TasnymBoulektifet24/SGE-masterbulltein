@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="'Bulletin — ' + ${bulletin.etudiant.nom}">Bulletin</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; }
+        header { background: #1a237e; color: white; padding: 15px 30px;
+                 display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; font-size: 1.3rem; }
+        main { padding: 30px; max-width: 850px; margin: auto; }
+
+        .bulletin-title { text-align: center; margin-bottom: 10px; }
+        .bulletin-title h2 { color: #1a237e; font-size: 1.5rem; margin: 0; }
+        .bulletin-title p  { color: #555; margin: 4px 0; }
+
+        .info-box { background: #e8eaf6; border-left: 4px solid #1a237e;
+                    padding: 12px 18px; border-radius: 4px; margin: 20px 0; }
+        .info-box p { margin: 4px 0; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background: #1a237e; color: white; padding: 10px 14px; text-align: left; }
+        td { padding: 9px 14px; border-bottom: 1px solid #ddd; }
+        tr.total-row { background: #e8eaf6; font-weight: bold; }
+
+        .synthese { margin-top: 24px; border: 1px solid #ccc; border-radius: 6px;
+                    overflow: hidden; }
+        .synthese table { margin: 0; }
+        .synthese td:first-child { font-weight: bold; width: 200px; background: #f5f5f5; }
+        .admis-badge  { color: #2e7d32; font-weight: bold; font-size: 1.1rem; }
+        .ajourn-badge { color: #c62828; font-weight: bold; font-size: 1.1rem; }
+
+        .note-bas { margin-top: 30px; font-size: 0.85rem; color: #777;
+                    border-top: 1px solid #eee; padding-top: 12px; font-style: italic; }
+
+        .btn-back { display: inline-block; padding: 8px 18px; background: #1a237e;
+                    color: white; border-radius: 4px; text-decoration: none;
+                    margin-top: 20px; }
+        .btn-back:hover { background: #3949ab; }
+
+        footer { background: #f5f5f5; border-top: 1px solid #ddd;
+                 padding: 15px 30px; display: flex; justify-content: space-between;
+                 align-items: center; font-size: 0.9rem; color: #555; }
+        .logout-btn { padding: 6px 14px; background: #c62828; color: white;
+                      border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<!-- ── HEADER ────────────────────────────────────────────────────── -->
+<header>
+    <h1>SGE — Système de Gestion des Étudiants</h1>
+    <span>Connecté en tant que : <strong sec:authentication="name">username</strong></span>
+</header>
+
+<!-- ── CONTENU ──────────────────────────────────────────────────── -->
+<main>
+
+    <!-- Titre -->
+    <div class="bulletin-title">
+        <h2>BULLETIN DE NOTES</h2>
+        <p>Année Universitaire 2025 – 2026</p>
+    </div>
+
+    <!-- Infos étudiant -->
+    <div class="info-box">
+        <p><strong>Étudiant :</strong>
+            <span th:text="${#strings.toUpperCase(bulletin.etudiant.nom) + ' ' + bulletin.etudiant.prenom}">—</span>
+        </p>
+        <p><strong>Groupe :</strong>   <span th:text="${bulletin.etudiant.groupe}">—</span></p>
+        <p><strong>Filière :</strong>  <span th:text="${bulletin.etudiant.filiere != null ? bulletin.etudiant.filiere.nom : '—'}">—</span></p>
+    </div>
+
+    <!-- Tableau des notes -->
+    <table>
+        <thead>
+            <tr>
+                <th>Module</th>
+                <th>Coefficient</th>
+                <th>Note</th>
+                <th>Somme (note × coeff)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="note : ${bulletin.notes}">
+                <td th:text="${note.module != null ? note.module.nom : '—'}">Module</td>
+                <td th:text="${note.module != null ? note.module.coefficient : '—'}">—</td>
+                <td th:text="${#numbers.formatDecimal(note.valeur, 1, 2)}">0.00</td>
+                <td th:text="${note.module != null ?
+                    #numbers.formatDecimal(note.valeur * note.module.coefficient, 1, 2)
+                    : '—'}">0.00</td>
+            </tr>
+            <!-- Ligne Total -->
+            <tr class="total-row">
+                <td colspan="1">Total</td>
+                <td th:text="${bulletin.totalCoefficients}">0</td>
+                <td>—</td>
+                <td th:text="${#numbers.formatDecimal(bulletin.totalSomme, 1, 2)}">0.00</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Synthèse -->
+    <div class="synthese">
+        <table>
+            <tr>
+                <td>Moyenne Générale</td>
+                <td th:text="${#numbers.formatDecimal(bulletin.moyenneGenerale, 1, 2)}">0.00</td>
+            </tr>
+            <tr>
+                <td>Mention</td>
+                <td th:text="${bulletin.mention}">—</td>
+            </tr>
+            <tr>
+                <td>Résultat</td>
+                <td>
+                    <span th:if="${bulletin.admis}"  class="admis-badge">ADMIS</span>
+                    <span th:unless="${bulletin.admis}" class="ajourn-badge">AJOURNÉ</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Note de bas de page -->
+    <p class="note-bas">
+        Ce bulletin est généré automatiquement par le Système de Gestion des Étudiants (SGE).
+        Il récapitule les notes obtenues au titre de l'année universitaire en cours
+        et est consultable à tout moment via l'interface web du projet.
+    </p>
+
+    <!-- Bouton retour -->
+    <a th:href="@{/bulletins}" class="btn-back">← Retour à la liste</a>
+
+</main>
+
+<!-- ── FOOTER ────────────────────────────────────────────────────── -->
+<footer>
+    <span>SGE — Système de Gestion des Étudiants &copy; 2025</span>
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="logout-btn">Déconnexion</button>
+    </form>
+</footer>
+
+</body>
+</html>
